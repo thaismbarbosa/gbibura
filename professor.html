@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Painel do professor · GB Ibura</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --azul:#1F3A5F; --branco:#F5F7FA; --preto:#14171A; --vermelho:#C8312B; --cinza:#5C6672; --linha:#DDE2E8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Archivo",system-ui,sans-serif; background:var(--branco); color:var(--preto);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { background:var(--azul); color:#fff; padding:16px 20px; }
+  header div { max-width:900px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  header h1 { margin:0; font-size:clamp(1.2rem,4vw,1.7rem); font-weight:800; }
+  header button { width:auto; margin:0; padding:8px 14px; background:transparent; border:1px solid #fff; font-size:.9rem; }
+  main { max-width:900px; margin:0 auto; padding:20px 20px 64px; }
+  h2 { font-size:1.2rem; margin:0 0 12px; }
+  label { display:block; font-weight:600; margin:12px 0 6px; }
+  input, select { width:100%; padding:12px; font:inherit; border:2px solid var(--azul); border-radius:8px; background:#fff; }
+  input:focus-visible, button:focus-visible, select:focus-visible { outline:3px solid var(--vermelho); outline-offset:2px; }
+  button { padding:12px 16px; font:inherit; font-weight:800; color:#fff; background:var(--azul); border:0; border-radius:8px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  button.sec { background:#fff; color:var(--azul); border:2px solid var(--azul); }
+  button.perigo { background:var(--vermelho); }
+  .login { max-width:380px; margin:40px auto; } .login button { width:100%; margin-top:16px; }
+  .msg { margin-top:14px; padding:12px; border-radius:8px; background:#FBE9E8; border-left:6px solid var(--vermelho); }
+  .msg.ok { background:#E4EEF8; border-left-color:var(--azul); }
+  nav { display:flex; gap:8px; overflow-x:auto; padding-bottom:12px; }
+  nav button { background:#fff; color:var(--azul); border:2px solid var(--azul); white-space:nowrap; }
+  nav button[aria-selected="true"] { background:var(--azul); color:#fff; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--linha); }
+  li small { color:var(--cinza); display:block; }
+  .acoes { display:flex; gap:6px; } .acoes button { padding:8px 10px; font-size:.85rem; }
+  .form { display:grid; gap:0 12px; grid-template-columns:1fr; margin-bottom:20px; }
+  @media (min-width:720px) { .form { grid-template-columns:1fr 2fr 1fr; align-items:end; } }
+  .form button { margin-top:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><div><h1>Painel do professor</h1><button id="sair" class="sec" hidden>Sair</button></div></header>
+<main>
+  <section id="login" class="login">
+    <h2>Entrar</h2>
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="username">
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password">
+    <button id="entrar">Entrar</button>
+    <div id="loginMsg" aria-live="polite"></div>
+  </section>
+
+  <section id="painel" hidden>
+    <nav id="abas" role="tablist">
+      <button data-aba="hoje">Hoje</button><button data-aba="sumidos">Sumidos</button>
+      <button data-aba="ranking">Ranking</button><button data-aba="alunos">Alunos</button>
+      <button data-aba="exportar">Exportar</button>
+    </nav>
+    <div id="msg" aria-live="polite"></div>
+    <div id="conteudo"></div>
+  </section>
+</main>
+
+<script>
+  const SUPABASE_URL = "https://jcredzdkjwdpoaankwtd.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_9tE4JF_NK6MV-CIfHSmWbg_K4vAKcFj";   // a mesma do index.html (nunca a service_role)
+
+  const $ = id => document.getElementById(id);
+  let token = null;
+  try { token = sessionStorage.getItem("tk"); } catch (e) {}
+
+  function esc(t) { const d = document.createElement("div"); d.textContent = String(t == null ? "" : t); return d.innerHTML; }
+  function aviso(txt, ok) { $("msg").innerHTML = txt ? '<div class="msg' + (ok ? " ok" : "") + '">' + esc(txt) + "</div>" : ""; }
+
+  async function api(caminho, corpo, auth) {
+    if (SUPABASE_URL.indexOf("COLE_AQUI") !== -1) throw new Error("Falta colocar a URL e a chave do Supabase no arquivo.");
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(SUPABASE_URL + caminho, {
+        method: "POST", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + (auth || SUPABASE_KEY) },
+        body: JSON.stringify(corpo || {})
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const m = (j.message || j.msg || j.error_description || "") + "";
+        if (m.indexOf("sem permissao") !== -1) throw new Error("Esse usuário não tem permissão de professor.");
+        if (r.status === 401 || m.indexOf("JWT") !== -1) { sair(); throw new Error("Sessão expirada. Entre novamente."); }
+        throw new Error(m || "Erro " + r.status);
+      }
+      return j;
+    } catch (e) { throw e.name === "AbortError" ? new Error("O servidor demorou demais.") : e; }
+    finally { clearTimeout(t); }
+  }
+  const rpc = (nome, corpo) => api("/rest/v1/rpc/" + nome, corpo, token);
+
+  async function entrar() {
+    $("entrar").disabled = true; $("loginMsg").innerHTML = "";
+    try {
+      const j = await api("/auth/v1/token?grant_type=password", { email: $("email").value.trim(), password: $("senha").value });
+      token = j.access_token;
+      try { sessionStorage.setItem("tk", token); } catch (e) {}
+      await rpc("prof_alunos");           // confirma que é professor
+      mostrarPainel();
+    } catch (e) {
+      token = null;
+      $("loginMsg").innerHTML = '<div class="msg">' + esc(/invalid|credentials/i.test(e.message) ? "E-mail ou senha incorretos." : e.message) + "</div>";
+    } finally { $("entrar").disabled = false; }
+  }
+
+  function sair() {
+    token = null; try { sessionStorage.removeItem("tk"); } catch (e) {}
+    $("painel").hidden = true; $("login").hidden = false; $("sair").hidden = true; $("senha").value = "";
+  }
+
+  function mostrarPainel() {
+    $("login").hidden = true; $("painel").hidden = false; $("sair").hidden = false; abrir("hoje");
+  }
+
+  function lista(itens, vazio, fn) {
+    return itens.length ? "<ul>" + itens.map(fn).join("") + "</ul>" : "<p>" + vazio + "</p>";
+  }
+  function dataBR(d) { return d ? d.split("-").reverse().join("/") : "nunca treinou"; }
+
+  async function abrir(aba) {
+    document.querySelectorAll("#abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === aba));
+    aviso(""); $("conteudo").innerHTML = "<p>Carregando...</p>";
+    try {
+      if (aba === "hoje") {
+        const d = await rpc("prof_hoje");
+        $("conteudo").innerHTML = "<h2>Treinaram hoje (" + d.length + ")</h2>" +
+          lista(d, "Ninguém registrou presença ainda.", a => "<li><span>" + esc(a.nome) + "<small>Faixa " + esc(a.faixa) + "</small></span><strong>" + esc(a.hora) + "</strong></li>");
+      } else if (aba === "sumidos") {
+        const d = await rpc("prof_sumidos", { p_dias: 14 });
+        $("conteudo").innerHTML = "<h2>Sem treinar há 14 dias ou mais (" + d.length + ")</h2>" +
+          lista(d, "Todo mundo está treinando. 🥋", a => "<li><span>" + esc(a.nome) + "<small>Último treino: " + esc(dataBR(a.ultimo)) + "</small></span></li>");
+      } else if (aba === "ranking") {
+        const d = await rpc("prof_ranking");
+        $("conteudo").innerHTML = "<h2>Ranking do mês</h2>" +
+          lista(d, "Sem alunos cadastrados.", (a, i) => "<li><span>" + (i + 1) + ". " + esc(a.nome) + "</span><strong>" + esc(a.treinos) + "</strong></li>");
+      } else if (aba === "alunos") {
+        await telaAlunos();
+      } else {
+        $("conteudo").innerHTML = '<h2>Exportar presenças do mês</h2><p>Gera um arquivo CSV que abre no Excel ou Google Planilhas.</p><button id="csv">Baixar CSV</button>';
+        $("csv").onclick = exportar;
+      }
+    } catch (e) { $("conteudo").innerHTML = ""; aviso(e.message); }
+  }
+
+  async function telaAlunos() {
+    const d = await rpc("prof_alunos");
+    $("conteudo").innerHTML =
+      '<h2>Adicionar ou editar aluno</h2><div class="form">' +
+      '<div><label for="fm">Matrícula</label><input id="fm" autocomplete="off"></div>' +
+      '<div><label for="fn">Nome</label><input id="fn" autocomplete="off"></div>' +
+      '<div><label for="ff">Faixa</label><select id="ff">' +
+      ["branca", "azul", "roxa", "marrom", "preta"].map(f => "<option>" + f + "</option>").join("") +
+      '</select></div><button id="salvar">Salvar aluno</button></div>' +
+      "<h2>Alunos (" + d.length + ")</h2>" +
+      lista(d, "Nenhum aluno cadastrado.", a =>
+        '<li><span>' + esc(a.nome) + "<small>Matrícula " + esc(a.matricula) + " · faixa " + esc(a.faixa) + '</small></span><span class="acoes">' +
+        '<button class="sec" data-ed="' + esc(a.matricula) + '">Editar</button>' +
+        '<button class="perigo" data-rm="' + esc(a.matricula) + '">Remover</button></span></li>');
+
+    $("salvar").onclick = async () => {
+      try {
+        const r = await rpc("prof_salvar_aluno", { p_matricula: $("fm").value, p_nome: $("fn").value, p_faixa: $("ff").value });
+        if (!r.ok) { aviso(r.erro); return; }
+        await telaAlunos(); aviso("Aluno salvo.", true);
+      } catch (e) { aviso(e.message); }
+    };
+    $("conteudo").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => {
+      const a = d.find(x => x.matricula === b.dataset.ed);
+      $("fm").value = a.matricula; $("fn").value = a.nome; $("ff").value = a.faixa; $("fn").focus();
+    });
+    $("conteudo").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+      const a = d.find(x => x.matricula === b.dataset.rm);
+      if (!confirm("Remover " + a.nome + "? As presenças dele também serão apagadas.")) return;
+      try { await rpc("prof_remover_aluno", { p_matricula: a.matricula }); await telaAlunos(); aviso("Aluno removido.", true); }
+      catch (e) { aviso(e.message); }
+    });
+  }
+
+  function celula(v) {
+    let s = String(v == null ? "" : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s;          // evita fórmulas maliciosas no Excel
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  async function exportar() {
+    try {
+      const d = await rpc("prof_presencas_mes");
+      const linhas = ["Data;Matrícula;Nome;Hora"].concat(d.map(r => [r.dia, r.matricula, r.nome, r.hora].map(celula).join(";")));
+      const blob = new Blob(["\ufeff" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "presencas-" + new Date().toISOString().slice(0, 7) + ".csv";
+      a.click(); URL.revokeObjectURL(a.href);
+    } catch (e) { aviso(e.message); }
+  }
+
+  $("entrar").onclick = entrar;
+  $("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+  $("sair").onclick = sair;
+  $("abas").addEventListener("click", e => { if (e.target.dataset.aba) abrir(e.target.dataset.aba); });
+  if (token) { rpc("prof_alunos").then(mostrarPainel).catch(sair); }
+</script>
+</body>
+</html>
