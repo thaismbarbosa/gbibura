@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3A5F">
+<title>GB Ibura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #1F3A5F; --branco: #F5F7FA; --preto: #14171A;
+    --vermelho: #C8312B; --cinza: #5C6672; --linha: #DDE2E8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Archivo", system-ui, sans-serif;
+    background: var(--branco); color: var(--preto);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header { background: var(--azul); color: #fff; padding: 20px; }
+  header div { max-width: 960px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; }
+  header p { margin: 4px 0 0; opacity: .85; }
+
+  main {
+    max-width: 960px; margin: 0 auto; padding: 24px 20px 64px;
+    display: grid; gap: 32px; grid-template-columns: 1fr;
+  }
+  @media (min-width: 820px) {
+    main { grid-template-columns: 1.1fr .9fr; align-items: start; gap: 48px; padding-top: 40px; }
+  }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 14px; font: inherit; font-size: 1.1rem;
+    border: 2px solid var(--azul); border-radius: 8px; background: #fff;
+  }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
+  button {
+    width: 100%; margin-top: 12px; padding: 16px; font: inherit; font-weight: 800;
+    font-size: 1.1rem; color: #fff; background: var(--azul);
+    border: 0; border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #28497A; }
+  button:disabled { opacity: .6; cursor: wait; }
+
+  #resultado { margin-top: 20px; min-height: 3rem; }
+  .ok, .erro { padding: 16px; border-radius: 8px; }
+  .ok   { background: #E4EEF8; border-left: 6px solid var(--azul); }
+  .erro { background: #FBE9E8; border-left: 6px solid var(--vermelho); }
+  .ok strong, .erro strong { display: block; font-size: 1.2rem; margin-bottom: 4px; }
+
+  /* ---------- Faixa 3D ---------- */
+  .cena { perspective: 700px; margin: 18px 0 8px; padding: 6px 4px 14px; }
+  .belt {
+    --cor: #8A939D; --ponta: #14171A;
+    position: relative; height: 46px; border-radius: 5px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,.30) 100%),
+      var(--cor);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.28), 0 14px 14px -8px rgba(0,0,0,.5);
+    transform: rotateX(24deg) rotateZ(-2.5deg); transform-origin: 50% 100%;
+  }
+  .belt::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 9px; bottom: 9px;
+    border-top: 2px dashed rgba(0,0,0,.22); border-bottom: 2px dashed rgba(0,0,0,.22);
+  }
+  .belt .ponta {
+    position: absolute; top: 0; bottom: 0; right: 14%; width: 17%;
+    background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,.35) 100%), var(--ponta);
+    box-shadow: inset 2px 0 3px rgba(0,0,0,.35), inset -2px 0 3px rgba(0,0,0,.35);
+  }
+  .belt::after {
+    content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 9%;
+    border-radius: 0 5px 5px 0; background: linear-gradient(90deg, rgba(0,0,0,.18), rgba(0,0,0,0));
+  }
+  .belt.branca { --cor: #F1F1EE; }
+  .belt.azul   { --cor: #1F5FBF; }
+  .belt.roxa   { --cor: #6B3FA0; }
+  .belt.marrom { --cor: #6B4226; }
+  .belt.preta  { --cor: #1A1A1C; --ponta: #C8312B; }
+  .rotulo { font-size: .85rem; color: var(--cinza); text-align: center; margin: 0 0 14px; }
+
+  .barra { height: 12px; background: #CBD3DC; border-radius: 6px; overflow: hidden; }
+  .barra > span { display: block; height: 100%; background: var(--azul); border-radius: 6px; }
+  .meta { font-size: .9rem; color: var(--cinza); margin-top: 6px; }
+
+  ol { padding-left: 24px; margin: 0; }
+  ol li { padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  ol li span { float: right; font-weight: 800; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .barra > span { transition: width .6s ease; }
+  }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>GB Ibura</h1>
+  <p>Check-in de treino</p>
+</div></header>
+
+<main>
+  <section>
+    <h2>Registre sua presença</h2>
+    <label for="matricula">Sua matrícula</label>
+    <input id="matricula" inputmode="numeric" autocomplete="off" placeholder="Ex.: 101">
+    <button id="btn">Registrar treino</button>
+    <div id="resultado" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Mais treinos no mês</h2>
+    <ol id="ranking"><li>Carregando...</li></ol>
+  </section>
+</main>
+
+<script>
+  // Cole aqui os dados do seu projeto Supabase (Project Settings > API)
+  const SUPABASE_URL = "https://jcredzdkjwdpoaankwtd.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_9tE4JF_NK6MV-CIfHSmWbg_K4vAKcFj";   // anon / publishable. NUNCA a service_role
+  const META_MES = 12;
+
+  const campo = document.getElementById("matricula");
+  const btn = document.getElementById("btn");
+  const resultado = document.getElementById("resultado");
+
+  try { campo.value = localStorage.getItem("matricula") || ""; } catch (e) {}
+
+  // Chama uma função do banco, com limite de 10 s para nunca ficar "carregando" para sempre
+  async function rpc(nome, corpo) {
+    if (SUPABASE_URL.indexOf("COLE_AQUI") !== -1 || SUPABASE_KEY.indexOf("COLE_AQUI") !== -1) {
+      throw new Error("Falta colocar a URL e a chave do Supabase no index.html.");
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 10000);
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + nome, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        },
+        body: JSON.stringify(corpo || {}),
+        signal: ctrl.signal
+      });
+      if (!r.ok) throw new Error("Servidor respondeu " + r.status);
+      return await r.json();
+    } catch (e) {
+      if (e.name === "AbortError") throw new Error("O servidor demorou demais para responder.");
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function escapar(t) {
+    const el = document.createElement("div");
+    el.textContent = String(t == null ? "" : t);
+    return el.innerHTML;
+  }
+
+  function mostrarErro(msg) {
+    resultado.innerHTML = '<div class="erro"><strong>Não deu certo</strong>' + escapar(msg) + "</div>";
+  }
+
+  function classeFaixa(faixa) {
+    const f = String(faixa || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    return ["branca", "azul", "roxa", "marrom", "preta"].indexOf(f) !== -1 ? f : "";
+  }
+
+  async function registrar() {
+    const matricula = campo.value.trim();
+    if (!matricula) { mostrarErro("Digite sua matrícula."); return; }
+
+    btn.disabled = true;
+    btn.textContent = "Registrando...";
+    try {
+      const d = await rpc("checkin", { p_matricula: matricula });
+      if (!d || !d.ok) { mostrarErro((d && d.erro) || "Não foi possível registrar."); return; }
+
+      try { localStorage.setItem("matricula", matricula); } catch (e) {}
+
+      const pct = Math.min(100, Math.round((d.treinosMes / META_MES) * 100));
+      const titulo = d.repetido ? "Você já treinou hoje, " : "Presença registrada, ";
+
+      resultado.innerHTML =
+        '<div class="ok"><strong>' + titulo + escapar(d.nome) + "!</strong>" +
+        escapar(d.treinosMes) + " treinos neste mês" +
+        '<div class="cena"><div class="belt ' + classeFaixa(d.faixa) + '"><div class="ponta"></div></div></div>' +
+        '<p class="rotulo">Faixa ' + escapar(d.faixa) + "</p>" +
+        '<div class="barra"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="meta">Meta do mês: ' + META_MES + " treinos</div></div>";
+
+      carregarRanking();
+    } catch (e) {
+      mostrarErro(e.message || "Erro ao acessar o servidor.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Registrar treino";
+    }
+  }
+
+  async function carregarRanking() {
+    const lista = document.getElementById("ranking");
+    try {
+      const d = await rpc("ranking");
+      if (!d || !d.ok || !d.ranking || !d.ranking.length) {
+        lista.innerHTML = "<li>Ainda sem treinos neste mês.</li>";
+        return;
+      }
+      lista.innerHTML = d.ranking
+        .map(function (a) { return "<li>" + escapar(a.nome) + "<span>" + escapar(a.treinos) + "</span></li>"; })
+        .join("");
+    } catch (e) {
+      lista.innerHTML = "<li>Não foi possível carregar o ranking.</li>";
+      console.error(e);
+    }
+  }
+
+  btn.addEventListener("click", registrar);
+  campo.addEventListener("keydown", function (e) { if (e.key === "Enter") registrar(); });
+  carregarRanking();
+</script>
+</body>
+</html>
